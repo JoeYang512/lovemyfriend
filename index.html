@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joe的匿名提問專區</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 24px 20px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    background: linear-gradient(160deg, #833ab4 0%, #fd1d1d 55%, #fcb045 100%);
+    background-attachment: fixed;
+  }
+  .card { width: 100%; max-width: 420px; background: #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  .head { padding: 18px 20px; text-align: center; font-weight: 700; font-size: 1.05rem; color: #262626; border-bottom: 1px solid #efefef; }
+  .body { padding: 20px; }
+  textarea {
+    width: 100%; min-height: 150px; resize: none; border: 0; outline: 0;
+    font: 500 1.15rem/1.6 inherit; font-family: inherit; color: #262626; background: #f5f5f5;
+    border-radius: 16px; padding: 16px;
+  }
+  textarea::placeholder { color: #8e8e8e; }
+  textarea:focus { box-shadow: 0 0 0 2px #c13584; }
+  .count { text-align: right; font-size: .8rem; color: #8e8e8e; margin: 6px 4px 0; }
+  .actions { display: flex; justify-content: center; margin-top: 14px; }
+  button {
+    font: 700 1rem inherit; font-family: inherit; color: #fff; border: 0; cursor: pointer;
+    padding: 12px 56px; border-radius: 999px;
+    background: linear-gradient(90deg, #833ab4, #fd1d1d, #fcb045);
+  }
+  button:disabled { opacity: .5; cursor: wait; }
+  button:focus-visible { outline: 3px solid #262626; outline-offset: 2px; }
+  .msg { text-align: center; min-height: 1.6em; margin: 14px 0 0; font-weight: 500; font-size: .95rem; color: #8e8e8e; }
+  .msg.ok { color: #1a7f45; }
+  .msg.err { color: #c62828; }
+  footer { text-align: center; font-size: .8rem; color: rgba(255,255,255,.9); }
+  .hp { position: absolute; left: -9999px; height: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+  <form class="card" id="form" novalidate>
+    <div class="head">Joe的匿名提問</div>
+    <div class="body">
+      <label class="hp" for="website">網站</label>
+      <div class="hp" aria-hidden="true"><input id="website" type="text" tabindex="-1" autocomplete="off"></div>
+
+      <textarea id="q" maxlength="500" placeholder="你想要問什麼呢…" aria-label="你的問題"></textarea>
+      <div class="count" id="count">0 / 500</div>
+
+      <div class="actions"><button type="submit" id="send">確認</button></div>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </div>
+  </form>
+
+  <footer>© 2026 Joe Yang All rights reserved.</footer>
+
+<script>
+  // 後端網址（已編碼）
+  const _d = "VVdIV1YdZnlKSAg/endYaioSc0pEQTsreFp3UDUEdWNiRh8bTkZaQUkeQ1l9ChMMG3dRfz8QZQJVZSkuZWFkSxcrdUVhXTILQVBTSx8hdx1DHQoFRFFRX1YHWVEeVxUNWV1XHA0aX0BTQVZFDEFARg0C";
+  const _k = "jy2026";
+  const ENDPOINT = (() => {
+    const b = atob(_d), a = [];
+    for (let i = b.length - 1, j = 0; i >= 0; i--, j++) a.push(b.charCodeAt(i) ^ _k.charCodeAt(j % _k.length));
+    return String.fromCharCode(...a);
+  })();
+
+  const form = document.getElementById("form");
+  const q = document.getElementById("q");
+  const hp = document.getElementById("website");
+  const send = document.getElementById("send");
+  const msg = document.getElementById("msg");
+  const count = document.getElementById("count");
+
+  q.addEventListener("input", () => { count.textContent = q.value.length + " / 500"; });
+  function show(t, type) { msg.textContent = t; msg.className = "msg " + (type || ""); }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = q.value.trim();
+    if (text.length < 2) { show("你壞壞！要先輸入問題喔。", "err"); return; }
+    if (hp.value) { show("已送出，Joe會晚點看再回覆！", "ok"); return; }
+    send.disabled = true; show("送出中…");
+    try {
+      // 使用預設 text/plain，避免 CORS 預檢
+      const res = await fetch(ENDPOINT, { method: "POST", body: JSON.stringify({ question: text }) });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error);
+      q.value = ""; count.textContent = "0 / 500";
+      show("已送出，謝謝你！", "ok");
+    } catch (err) {
+      show("送出失敗，請稍後再試。", "err");
+    } finally {
+      send.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
